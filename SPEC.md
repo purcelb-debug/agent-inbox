@@ -32,7 +32,7 @@ All three run as headless Claude Code (`claude -p`) on Brendan's existing subscr
 
 ## Router
 
-- A local model (`qwen3.5:4b` through Ollama, free, offline) reads the task and returns JSON: `{agent, confidence, reason}`, where agent is `researcher`, `writer`, `repo_reader` or `none`.
+- A small, fast Claude model (Haiku), run as headless Claude Code with **no tools**, reads the task and returns JSON: `{agent, confidence, reason}`, where agent is `researcher`, `writer`, `repo_reader` or `none`. It uses the same subscription as the agents, so it needs no local model and works on either computer. *(Changed 2026-12-22 from a local Ollama model, at Brendan's request.)*
 - If confidence is below **0.6** *(provisional)*, or the agent is `none`, the task goes to **Needs you** instead of running.
 - A wrong route wastes a run; a confident wrong route on a task that needs no agent wastes more. When in doubt, the router should ask.
 
@@ -46,7 +46,7 @@ All three run as headless Claude Code (`claude -p`) on Brendan's existing subscr
 
 - [ ] **Routing accuracy:** on 30 labeled tasks (10 per agent), the router picks the right agent for at least **90%** *(provisional)*.
 - [ ] **Knows when to ask:** on 6 tasks that fit no agent or are ambiguous, at least **4 of 6** go to Needs you *(provisional)*.
-- [ ] **Routing speed:** a routing decision takes under **3 s** on the laptop.
+- [ ] **Routing speed:** a routing decision takes under **10 s** on the laptop *(provisional: each headless Claude Code call has startup time, so measure first)*.
 - [ ] **Researcher:** on 10 eval tasks, every answer cites at least 2 source URLs, and every cited URL loads.
 - [ ] **Writer:** on 10 eval tasks, drafts stay within ±20% of any requested length, and none claims to have sent anything.
 - [ ] **Repo reader:** on 10 questions with known answers about one repo, at least **8** are correct, and every file path it cites exists.
@@ -75,5 +75,5 @@ All three run as headless Claude Code (`claude -p`) on Brendan's existing subscr
 
 - Which flags isolate a headless run from the global setup, and does the global CLAUDE.md still load? Verify in build step 2. #unresolved
 - What `cost_usd` means on a subscription (likely an API-price estimate rather than a charge; unverified). #unresolved
-- Is `qwen3.5:4b` accurate enough as the router, or does a small Claude model route better? Compare once the routing eval exists. #unresolved
-- Do headless runs count noticeably against the subscription's usage limits during evals (about 60 agent runs per full eval)? #unresolved
+- Is Haiku accurate and fast enough as the router? If routing is too slow, consider a direct API call or a local model later. #unresolved
+- Do headless runs count noticeably against the subscription's usage limits during evals (about 60 agent runs plus 36 routing calls per full eval)? #unresolved
