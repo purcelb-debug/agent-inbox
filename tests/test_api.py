@@ -1,12 +1,4 @@
 import pytest
-from fastapi.testclient import TestClient
-
-from agent_inbox.api import create_app
-
-
-@pytest.fixture
-def client(tmp_path):
-    return TestClient(create_app(tmp_path / "test.db"))  # a fresh database per test
 
 
 def test_add_task_starts_queued(client):
@@ -15,8 +7,14 @@ def test_add_task_starts_queued(client):
     task = response.json()
     assert task["text"] == "Draft a thank-you to Joey"  # surrounding spaces removed
     assert task["status"] == "queued"
-    assert task["agent"] is None
     assert task["citations"] == []
+
+
+def test_task_without_agent_waits_for_a_person(client):
+    task_id = client.post("/tasks", json={"text": "Find 3 robotics startups"}).json()["id"]
+    task = client.get(f"/tasks/{task_id}").json()
+    assert task["status"] == "needs_you"  # no router yet
+    assert "pick an agent" in task["router_reason"]
 
 
 @pytest.mark.parametrize("text", ["", "x" * 2001])
@@ -34,30 +32,38 @@ def test_get_missing_task_is_404(client):
     assert client.get("/tasks/999").status_code == 404
 
 
-def test_rerun_with_forced_agent_clears_old_results(client, tmp_path):
+def test_rerun_with_researcher_runs_and_records_everything(client):
     task_id = client.post("/tasks", json={"text": "Find 3 robotics startups"}).json()["id"]
-    from agent_inbox.db import TaskStore
-
-    store = TaskStore(tmp_path / "test.db")
-    store.update(task_id, status="failed", error="timed out", citations=["https://a.example"])
-
-    task = client.post(f"/tasks/{task_id}/rerun", json={"agent": "researcher"}).json()
-    assert task["status"] == "queued"
+    response = client.post(f"/tasks/{task_id}/rerun", json={"agent": "researcher"})
+    assert response.status_code == 200
+    task = client.get(f"/tasks/{task_id}").json()
+    assert task["status"] == "done", task["error"]
     assert task["agent"] == "researcher"
     assert task["forced_agent"] is True
-    assert task["error"] is None
-    assert task["citations"] == []
+    assert task["citations"] == ["https://a.example", "https://b.example"]
+    assert task["turns"] == 3 and task["cost_usd"] == 0.01 and task["duration_s"] == 1.5
+    assert task["started_at"] and task["finished_at"]
 
 
-def test_rerun_refused_while_running(client, tmp_path):
+def test_rerun_clears_old_results(client, store):
     task_id = client.post("/tasks", json={"text": "x"}).json()["id"]
-    from agent_inbox.db import TaskStore
+    store.update(task_id, status="failed", error="timed out", citations=["https://old.example"])
+    task = client.post(f"/tasks/{task_id}/rerun", json={}).json()
+    assert task["error"] is None and task["citations"] == []
 
-    TaskStore(tmp_path / "test.db").update(task_id, status="running")
+
+def test_rerun_refused_while_running(client, store):
+    task_id = client.post("/tasks", json={"text": "x"}).json()["id"]
+    store.update(task_id, status="running")
     assert client.post(f"/tasks/{task_id}/rerun", json={}).status_code == 409
 
 
 def test_rerun_unknown_agent_is_rejected(client):
     task_id = client.post("/tasks", json={"text": "x"}).json()["id"]
-    response = client.post(f"/tasks/{task_id}/rerun", json={"agent": "hacker"})
-    assert response.status_code == 422
+    assert client.post(f"/tasks/{task_id}/rerun", json={"agent": "hacker"}).status_code == 422
+
+
+def test_run_records_the_exact_command(client):
+    task_id = client.post("/tasks", json={"text": "Draft a note"}).json()["id"]
+    client.post(f"/tasks/{task_id}/rerun", json={"agent": "writer"})
+    assert client.get(f"/tasks/{task_id}").json()["command"] == ["claude", "-p", "Draft a note"]

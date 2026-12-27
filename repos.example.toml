@@ -1,0 +1,4 @@
+# Copy this file to repos.toml and list the repos the Repo reader may open.
+# Each task names a repo by its key. Anything not listed is refused.
+[repos]
+agent-inbox = "C:/Users/you/code/agent-inbox"

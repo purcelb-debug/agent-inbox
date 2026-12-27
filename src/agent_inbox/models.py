@@ -53,3 +53,5 @@ class Task(BaseModel):
     turns: int | None = None
     cost_usd: float | None = None
     error: str | None = None
+    command: list[str] = []  # the exact command that ran, for the log
+    denials: list[str] = []  # tools the permission system refused during the run

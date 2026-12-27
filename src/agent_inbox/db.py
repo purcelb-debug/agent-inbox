@@ -28,15 +28,26 @@ CREATE TABLE IF NOT EXISTS tasks (
     duration_s        REAL,
     turns             INTEGER,
     cost_usd          REAL,
-    error             TEXT
+    error             TEXT,
+    command           TEXT    NOT NULL DEFAULT '[]',
+    denials           TEXT    NOT NULL DEFAULT '[]'
 )
 """
+
+# Columns added after the first version. Older databases get them on startup, so a
+# database made by an earlier build keeps working.
+ADDED_COLUMNS = {
+    "command": "TEXT NOT NULL DEFAULT '[]'",
+    "denials": "TEXT NOT NULL DEFAULT '[]'",
+}
+JSON_FIELDS = ("citations", "command", "denials")
 
 # The only columns update_task may change. Checking names against this list is what makes
 # building the UPDATE statement from keyword arguments safe from SQL injection.
 UPDATABLE = {
     "status", "agent", "forced_agent", "router_confidence", "router_reason", "result",
     "citations", "started_at", "finished_at", "duration_s", "turns", "cost_usd", "error",
+    "command", "denials",
 }  # fmt: skip
 
 
@@ -50,6 +61,10 @@ class TaskStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
             conn.execute(SCHEMA)
+            existing = {row["name"] for row in conn.execute("PRAGMA table_info(tasks)")}
+            for name, definition in ADDED_COLUMNS.items():
+                if name not in existing:
+                    conn.execute(f"ALTER TABLE tasks ADD COLUMN {name} {definition}")
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -80,12 +95,23 @@ class TaskStore:
             rows = conn.execute("SELECT * FROM tasks ORDER BY id DESC").fetchall()
         return [_to_task(row) for row in rows]
 
+    def fail_interrupted(self) -> int:
+        """Mark tasks left in progress by a stopped server as failed. Returns how many."""
+        with self._connect() as conn:
+            cursor = conn.execute(
+                "UPDATE tasks SET status = ?, error = ?, finished_at = ? WHERE status IN (?, ?)",
+                (Status.FAILED, "Interrupted: the server stopped while this was running",
+                 now(), Status.ROUTING, Status.RUNNING),
+            )  # fmt: skip
+            return cursor.rowcount
+
     def update(self, task_id: int, **fields) -> Task:
         unknown = set(fields) - UPDATABLE
         if unknown:
             raise ValueError(f"Can't update these fields: {sorted(unknown)}")
-        if "citations" in fields:
-            fields["citations"] = json.dumps(fields["citations"])
+        for name in JSON_FIELDS:
+            if name in fields:
+                fields[name] = json.dumps(fields[name])
         assignments = ", ".join(f"{name} = ?" for name in fields)
         with self._connect() as conn:
             conn.execute(
@@ -96,6 +122,7 @@ class TaskStore:
 
 def _to_task(row: sqlite3.Row) -> Task:
     data = dict(row)
-    data["citations"] = json.loads(data["citations"])
+    for name in JSON_FIELDS:
+        data[name] = json.loads(data[name])
     data["forced_agent"] = bool(data["forced_agent"])
     return Task(**data)
