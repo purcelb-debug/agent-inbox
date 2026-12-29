@@ -9,22 +9,27 @@ from fastapi import FastAPI, HTTPException
 from agent_inbox.agents import run_agent
 from agent_inbox.db import TaskStore
 from agent_inbox.models import RerunRequest, Status, Task, TaskCreate
-from agent_inbox.worker import Runner, process_task
+from agent_inbox.router import route
+from agent_inbox.worker import Router, Runner, process_task
 
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "inbox.db"
 
 # Fields cleared when a task is re-run, so old results never mix with new ones.
 RESET_FIELDS = {
-    "router_confidence": None, "router_reason": None, "result": None, "citations": [],
+    "router_confidence": None, "router_reason": None, "router_duration_s": None,
+    "router_cost_usd": None, "result": None, "citations": [],
     "started_at": None, "finished_at": None, "duration_s": None, "turns": None,
     "cost_usd": None, "error": None, "command": [], "denials": [],
 }  # fmt: skip
 
 
 def create_app(
-    db_path: Path = DEFAULT_DB, runner: Runner = run_agent, executor: Executor | None = None
+    db_path: Path = DEFAULT_DB,
+    runner: Runner = run_agent,
+    router: Router = route,
+    executor: Executor | None = None,
 ) -> FastAPI:
-    """runner and executor can be swapped in tests, so no real agent runs and nothing races."""
+    """runner, router and executor can be swapped in tests: no real Claude call, no races."""
     app = FastAPI(title="Agent Inbox")
     store = TaskStore(db_path)
     store.fail_interrupted()  # anything "running" from a previous server can't finish now
@@ -32,7 +37,7 @@ def create_app(
     pool = executor or ThreadPoolExecutor(max_workers=2)
 
     def start(task_id: int) -> None:
-        pool.submit(process_task, store, task_id, runner)
+        pool.submit(process_task, store, task_id, runner, router)
 
     def get_or_404(task_id: int) -> Task:
         task = store.get(task_id)

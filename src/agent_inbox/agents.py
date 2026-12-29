@@ -34,6 +34,8 @@ RESEARCHER = AgentConfig(
     model="sonnet",
     instructions=(
         "You are a research agent inside a task inbox. Answer the task using web search. "
+        "Confirm the key facts in at least two independent sources, and open the pages you "
+        "rely on instead of trusting search snippets. If you can only find one source, say so. "
         "Be concise and specific. End your answer with a line 'Sources:' followed by the URLs "
         "you actually used, one per line. Never invent a URL. If you could not find an answer, "
         "say so plainly instead of guessing."

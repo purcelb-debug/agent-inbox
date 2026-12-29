@@ -30,7 +30,9 @@ CREATE TABLE IF NOT EXISTS tasks (
     cost_usd          REAL,
     error             TEXT,
     command           TEXT    NOT NULL DEFAULT '[]',
-    denials           TEXT    NOT NULL DEFAULT '[]'
+    denials           TEXT    NOT NULL DEFAULT '[]',
+    router_duration_s REAL,
+    router_cost_usd   REAL
 )
 """
 
@@ -39,6 +41,8 @@ CREATE TABLE IF NOT EXISTS tasks (
 ADDED_COLUMNS = {
     "command": "TEXT NOT NULL DEFAULT '[]'",
     "denials": "TEXT NOT NULL DEFAULT '[]'",
+    "router_duration_s": "REAL",
+    "router_cost_usd": "REAL",
 }
 JSON_FIELDS = ("citations", "command", "denials")
 
@@ -47,7 +51,7 @@ JSON_FIELDS = ("citations", "command", "denials")
 UPDATABLE = {
     "status", "agent", "forced_agent", "router_confidence", "router_reason", "result",
     "citations", "started_at", "finished_at", "duration_s", "turns", "cost_usd", "error",
-    "command", "denials",
+    "command", "denials", "repo", "router_duration_s", "router_cost_usd",
 }  # fmt: skip
 
 

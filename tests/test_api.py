@@ -10,11 +10,25 @@ def test_add_task_starts_queued(client):
     assert task["citations"] == []
 
 
-def test_task_without_agent_waits_for_a_person(client):
-    task_id = client.post("/tasks", json={"text": "Find 3 robotics startups"}).json()["id"]
+def test_router_picks_agent_and_task_runs(client):
+    task_id = client.post("/tasks", json={"text": "Draft a note to Sam"}).json()["id"]
     task = client.get(f"/tasks/{task_id}").json()
-    assert task["status"] == "needs_you"  # no router yet
-    assert "pick an agent" in task["router_reason"]
+    assert task["status"] == "done"
+    assert task["agent"] == "writer" and task["forced_agent"] is False
+    assert task["router_confidence"] == 0.95 and task["router_reason"] == "a drafting task"
+
+
+def test_no_fitting_agent_waits_for_a_person(client):
+    task_id = client.post("/tasks", json={"text": "Book a table tonight"}).json()["id"]
+    task = client.get(f"/tasks/{task_id}").json()
+    assert task["status"] == "needs_you" and task["agent"] is None
+
+
+def test_unsure_router_waits_for_a_person_and_says_why(client):
+    task_id = client.post("/tasks", json={"text": "Unsure what this is"}).json()["id"]
+    task = client.get(f"/tasks/{task_id}").json()
+    assert task["status"] == "needs_you"
+    assert "0.40 < 0.6" in task["router_reason"] and "researcher" in task["router_reason"]
 
 
 @pytest.mark.parametrize("text", ["", "x" * 2001])

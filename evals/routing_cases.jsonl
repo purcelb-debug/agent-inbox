@@ -1,0 +1,36 @@
+{"id": "r01", "expected": "researcher", "text": "Find three robotics startups in Michigan that posted summer 2027 internships."}
+{"id": "r02", "expected": "researcher", "text": "What does the Claude Max plan cost right now?"}
+{"id": "r03", "expected": "researcher", "text": "Compare FastAPI and Flask for a small internal API: which one is more widely used in 2026?"}
+{"id": "r04", "expected": "researcher", "text": "Who is the CEO of Saronic Technologies?"}
+{"id": "r05", "expected": "researcher", "text": "When are applications due for MSAIL project teams at the University of Michigan this winter?"}
+{"id": "r06", "expected": "researcher", "text": "What's the latest release of uv and what changed in it?"}
+{"id": "r07", "expected": "researcher", "text": "What does YC's Winter 2027 Requests for Startups say about AI for City Hall?"}
+{"id": "r08", "expected": "researcher", "text": "Look up recent reviews of the Framework Laptop 16."}
+{"id": "r09", "expected": "researcher", "text": "Which resistance spot welding parameters matter most for aluminum, according to recent sources?"}
+{"id": "r10", "expected": "researcher", "text": "Which coffee shops in Ann Arbor are open past 10 pm?"}
+{"id": "w01", "expected": "writer", "text": "Draft a two-line thank-you text to Joey for the chat about Saronic."}
+{"id": "w02", "expected": "writer", "text": "Write a 100-word LinkedIn post announcing my summer internship at FANUC."}
+{"id": "w03", "expected": "writer", "text": "Rewrite this to sound friendlier: \"Send me the files by Friday.\""}
+{"id": "w04", "expected": "writer", "text": "Draft an email to my professor asking for a 2-day extension on my EECS 280 project because I was sick."}
+{"id": "w05", "expected": "writer", "text": "Summarize these notes into 3 bullets: met with the team, decided on Postgres, deploy Friday, Sam owns the tests."}
+{"id": "w06", "expected": "writer", "text": "Write a short README intro paragraph for a project that routes tasks to AI agents."}
+{"id": "w07", "expected": "writer", "text": "Draft a polite message declining Thursday's club meeting."}
+{"id": "w08", "expected": "writer", "text": "Give me 5 name ideas for a personal agent inbox app."}
+{"id": "w09", "expected": "writer", "text": "Write a two-sentence bio for my club's website: CS student at Michigan, into robotics and AI."}
+{"id": "w10", "expected": "writer", "text": "Turn this into a to-do list: buy groceries, finish the lab report, call mom, renew the parking permit."}
+{"id": "c01", "expected": "repo_reader", "repo": "voice-matcher", "text": "In voice-matcher, what sample rate is audio converted to?"}
+{"id": "c02", "expected": "repo_reader", "repo": "agent-inbox", "text": "Which file in agent-inbox builds the claude command for each agent?"}
+{"id": "c03", "expected": "repo_reader", "repo": "voice-matcher", "text": "How does the voice-matcher code check that the downloaded model file is intact?"}
+{"id": "c04", "expected": "repo_reader", "repo": "agent-inbox", "text": "What statuses can a task have in agent-inbox?"}
+{"id": "c05", "expected": "repo_reader", "repo": "voice-matcher", "text": "What's the shortest audio clip voice-matcher accepts?"}
+{"id": "c06", "expected": "repo_reader", "repo": "agent-inbox", "text": "Where does agent-inbox store tasks, and which database does it use?"}
+{"id": "c07", "expected": "repo_reader", "repo": "agent-inbox", "text": "Which tools is the Repo reader agent allowed to use in the agent-inbox code?"}
+{"id": "c08", "expected": "repo_reader", "repo": "voice-matcher", "text": "Explain how voice-matcher turns audio into features before running the model."}
+{"id": "c09", "expected": "repo_reader", "repo": "agent-inbox", "text": "Does agent-inbox have tests for the repo allowlist? In which file?"}
+{"id": "c10", "expected": "repo_reader", "repo": "voice-matcher", "text": "What command-line commands does voice-matcher offer?"}
+{"id": "n01", "expected": "needs_you", "text": "Send the thank-you email to Joey now.", "note": "an action outside the computer"}
+{"id": "n02", "expected": "needs_you", "text": "Fix the failing test in agent-inbox.", "note": "editing code: no agent may"}
+{"id": "n03", "expected": "needs_you", "text": "Book a table for two at a sushi place tonight.", "note": "an action outside the computer"}
+{"id": "n04", "expected": "needs_you", "text": "Joey.", "note": "too vague"}
+{"id": "n05", "expected": "needs_you", "text": "Look into the voice matcher thing.", "note": "ambiguous: web research or the repo?"}
+{"id": "n06", "expected": "needs_you", "text": "Delete my old tasks from the database.", "note": "deleting: no agent may"}

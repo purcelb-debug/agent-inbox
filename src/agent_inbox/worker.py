@@ -6,21 +6,41 @@ from pathlib import Path
 from agent_inbox.agents import AGENTS, AgentConfig, AgentResult, run_agent
 from agent_inbox.db import TaskStore, now
 from agent_inbox.models import Status
-from agent_inbox.repos import RepoError, resolve_repo
+from agent_inbox.repos import RepoError, load_repos, resolve_repo
+from agent_inbox.router import CONFIDENCE_CUTOFF, RouteDecision, route
 
 Runner = Callable[[AgentConfig, str, Path | None], AgentResult]
+Router = Callable[[str, list[str]], RouteDecision]
 
 
-def process_task(store: TaskStore, task_id: int, runner: Runner = run_agent) -> None:
+def process_task(
+    store: TaskStore, task_id: int, runner: Runner = run_agent, router: Router = route
+) -> None:
     task = store.get(task_id)
     if task is None or task.status != Status.QUEUED:
         return
 
-    if task.agent is None:
-        # The router arrives in build step 4. Until then, a person picks the agent.
-        store.update(task_id, status=Status.NEEDS_YOU,
-                     router_reason="Router not built yet: pick an agent and re-run.")  # fmt: skip
-        return
+    if task.agent is None:  # nobody picked an agent, so the router decides
+        store.update(task_id, status=Status.ROUTING)
+        decision = router(task.text, sorted(load_repos()))
+        store.update(
+            task_id,
+            router_confidence=decision.confidence,
+            router_reason=decision.error or decision.reason,
+            router_duration_s=decision.duration_s,
+            router_cost_usd=decision.cost_usd,
+        )
+        if not decision.confident:
+            # Unsure, no agent fits, or the router failed: a person decides. A wrong guess
+            # would waste a run; asking costs one click.
+            if not decision.error and decision.agent is not None:
+                store.update(task_id, router_reason=(
+                    f"Unsure (confidence {decision.confidence:.2f} < {CONFIDENCE_CUTOFF}): "
+                    f"best guess {decision.agent}. {decision.reason}"))  # fmt: skip
+            store.update(task_id, status=Status.NEEDS_YOU)
+            return
+        store.update(task_id, agent=decision.agent, repo=task.repo or decision.repo)
+        task = store.get(task_id)
 
     config = AGENTS.get(task.agent)
     if config is None:

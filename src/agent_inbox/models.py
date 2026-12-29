@@ -45,6 +45,8 @@ class Task(BaseModel):
     forced_agent: bool = False  # True when a person picked the agent, not the router
     router_confidence: float | None = None
     router_reason: str | None = None
+    router_duration_s: float | None = None
+    router_cost_usd: float | None = None
     result: str | None = None
     citations: list[str] = []
     started_at: str | None = None
