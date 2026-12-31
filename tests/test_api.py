@@ -81,3 +81,10 @@ def test_run_records_the_exact_command(client):
     task_id = client.post("/tasks", json={"text": "Draft a note"}).json()["id"]
     client.post(f"/tasks/{task_id}/rerun", json={"agent": "writer"})
     assert client.get(f"/tasks/{task_id}").json()["command"] == ["claude", "-p", "Draft a note"]
+
+
+def test_home_serves_the_page(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Agent Inbox" in response.text

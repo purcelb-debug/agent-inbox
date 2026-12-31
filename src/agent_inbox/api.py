@@ -5,6 +5,7 @@ from concurrent.futures import Executor, ThreadPoolExecutor
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 from agent_inbox.agents import run_agent
 from agent_inbox.db import TaskStore
@@ -13,6 +14,7 @@ from agent_inbox.router import route
 from agent_inbox.worker import Router, Runner, process_task
 
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "inbox.db"
+PAGE = Path(__file__).parent / "static" / "index.html"
 
 # Fields cleared when a task is re-run, so old results never mix with new ones.
 RESET_FIELDS = {
@@ -73,5 +75,9 @@ def create_app(
         )
         start(task_id)
         return task
+
+    @app.get("/")
+    def home() -> FileResponse:
+        return FileResponse(PAGE)
 
     return app

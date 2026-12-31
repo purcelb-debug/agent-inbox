@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Agent Inbox</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    li { margin: 0.6rem 0; }
+    .status { font-weight: bold; }
+    .needs_you { color: #b45309; }
+    .failed { color: #b91c1c; }
+    .done { color: #15803d; }
+    pre { white-space: pre-wrap; background: #f4f4f5; padding: 0.6rem; }
+  </style>
+</head>
+<body>
+  <h1>Agent Inbox</h1>
+
+  <form id="add">
+    <input id="text" placeholder="New task..." required size="60">
+    <button>Add</button>
+  </form>
+
+  <ul id="tasks"></ul>
+
+  <script>
+    // Tasks whose details are open, so a refresh doesn't snap them shut.
+    const openIds = new Set();
+
+    // Make an element with plain text inside. textContent never runs HTML.
+    function el(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function details(task) {
+      const box = el("details");
+      box.open = openIds.has(task.id);
+      box.addEventListener("toggle", () => {
+        box.open ? openIds.add(task.id) : openIds.delete(task.id);
+      });
+      box.append(el("summary", "details"));
+
+      if (task.router_reason) {
+        const confidence = task.router_confidence ?? "?";
+        box.append(el("p", `Router (confidence ${confidence}): ${task.router_reason}`));
+      }
+      if (task.result) box.append(el("pre", task.result));
+      if (task.error) box.append(el("p", `Error: ${task.error}`, "failed"));
+
+      for (const url of task.citations) {
+        const link = el("a", url);
+        link.href = url;
+        link.target = "_blank";
+        box.append(el("div"), link);
+      }
+
+      const seconds = (task.router_duration_s ?? 0) + (task.duration_s ?? 0);
+      const cost = (task.router_cost_usd ?? 0) + (task.cost_usd ?? 0);
+      box.append(el("p", `${seconds.toFixed(1)} s, $${cost.toFixed(4)}`));
+      return box;
+    }
+
+    // The person picks an agent for a task the router wasn't sure about.
+    function picker(task) {
+      const row = el("div");
+      for (const agent of ["researcher", "writer", "repo_reader"]) {
+        const button = el("button", `Run with ${agent}`);
+        button.addEventListener("click", async () => {
+          await fetch(`/tasks/${task.id}/rerun`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ agent }),
+          });
+          loadTasks();
+        });
+        row.append(button);
+      }
+      return row;
+    }
+
+    async function loadTasks() {
+      const response = await fetch("/tasks");
+      const tasks = await response.json();
+      const list = document.getElementById("tasks");
+      list.innerHTML = "";
+      for (const task of tasks) {
+        const item = el("li");
+        item.append(
+          el("span", `#${task.id} `),
+          el("span", `[${task.status}]`, `status ${task.status}`),
+          el("span", ` ${task.agent ?? ""} `),
+          el("div", task.text),
+        );
+        if (task.status === "needs_you") item.append(picker(task));
+        item.append(details(task));
+        list.append(item);
+      }
+    }
+
+    document.getElementById("add").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const box = document.getElementById("text");
+      await fetch("/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: box.value }),
+      });
+      box.value = "";
+      loadTasks();
+    });
+
+    loadTasks();
+    setInterval(loadTasks, 2000); // ask the server again every 2 seconds
+  </script>
+</body>
+</html>

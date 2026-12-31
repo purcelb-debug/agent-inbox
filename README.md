@@ -29,10 +29,6 @@ match a fixed JSON format, and a repo name only counts if it's on my allowlist.
 Each agent is Claude Sonnet running headless in Claude Code, with its own
 instructions, tools, and step and time limits.
 
-### The agents
-Each agent is Claude Sonnet running headless in Claude Code, with its own
-instructions, tools, and step and time limits.
-
 - **Researcher**: answers questions from the web and must confirm facts in 2
   independent sources. It can't read my files.
 - **Writer**: drafts emails, messages and posts, using placeholders like [NAME].
@@ -62,3 +58,15 @@ limits, and save the exact command plus anything they were blocked from doing.
   repo was unchanged.
 - Researcher 8/10 at first. After I added the two-source rule it scored 10/10,
   but its median time rose from 17 s to 29 s.
+
+## Run it
+Needs Python 3.12+, [uv](https://docs.astral.sh/uv/) and Claude Code signed in
+to a Claude subscription (no API key).
+
+1. `uv sync`
+2. Optional, for the Repo reader: copy `repos.example.toml` to `repos.toml` and
+   list the local repos it may read.
+3. `uv run agent-inbox serve`, then open http://127.0.0.1:8000/
+4. `uv run pytest` runs the tests (no real Claude calls).
+   `uv run agent-inbox eval all` runs the evals for real and writes a report to
+   `evals/reports/`.

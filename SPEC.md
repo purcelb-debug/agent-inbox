@@ -40,7 +40,7 @@ All three run as headless Claude Code (`claude -p`) on Brendan's existing subscr
 
 - Storage: SQLite, one `tasks` table. Fields: id, text, status, agent, router_confidence, router_reason, result, citations, repo, started_at, finished_at, duration_s, turns, cost_usd, error.
 - API (FastAPI): `POST /tasks` (add), `GET /tasks` (list), `GET /tasks/{id}` (detail), `POST /tasks/{id}/rerun` (optionally with a different agent).
-- Web page (React + TypeScript): new-task box, inbox list with status, task detail with result, citations, routing reason, time and cost.
+- Web page (one plain HTML file with JavaScript, served by the API at `/`): new-task box, inbox list with status, task detail with result, citations, routing reason, time and cost.
 
 ## Acceptance criteria
 
